@@ -14,6 +14,7 @@ const FRAMEWORK_NAMES: Record<FrameworkId, string> = {
   playwright: "Playwright",
   "go-test": "Go test",
   "cargo-test": "Cargo test",
+  tap: "TAP",
   node: "Node/npm generic",
   unknown: "Unknown"
 };
@@ -75,6 +76,10 @@ export function detectFramework(command: string[] = [], output = ""): DetectedFr
   if (/^failures:\s*$/im.test(output) && /\.rs:\d+:\d+/.test(output)) {
     add("cargo-test", 3, "output contains Rust failure references");
   }
+
+  if (/^TAP version \d+/m.test(output)) add("tap", 4, "output contains TAP version header");
+  if (/^not ok \d+\b/m.test(output)) add("tap", 4, "output contains TAP failing test lines");
+  if (/^# (?:tests|pass|fail|skip|todo)\b/im.test(output)) add("tap", 2, "output contains TAP summary lines");
 
   if (/\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:test|unit|e2e|spec|check)\b/.test(commandText)) {
     add("node", 2, "command is a Node package script");
