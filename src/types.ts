@@ -7,6 +7,7 @@ export type FrameworkId =
   | "playwright"
   | "go-test"
   | "cargo-test"
+  | "tap"
   | "node"
   | "unknown";
 

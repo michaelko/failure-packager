@@ -22,6 +22,27 @@ const playwrightLog = `
     attachment #3: trace (application/zip) - test-results/login-works-chromium/trace.zip
 `;
 
+const tapLog = `
+TAP version 13
+# Subtest: api validation
+    ok 1 accepts valid payload
+    not ok 2 rejects missing user id
+      ---
+      message: "expected validation error"
+      severity: fail
+      operator: equal
+      expected: true
+      actual: false
+      ...
+    ok 3 accepts optional metadata
+not ok 1 api validation
+ok 2 config loads
+1..2
+# tests 2
+# pass 1
+# fail 1
+`;
+
 describe("extractFailures", () => {
   it("extracts blocks, assertion messages, summaries, and file references", () => {
     const extraction = extractFailures(vitestLog, detectFramework(["vitest"], vitestLog));
@@ -40,5 +61,14 @@ describe("extractFailures", () => {
       expect.objectContaining({ kind: "video", path: "test-results/login-works-chromium/video.webm" }),
       expect.objectContaining({ kind: "trace", path: "test-results/login-works-chromium/trace.zip" })
     ]);
+  });
+
+  it("extracts TAP failing tests, diagnostics, and summary counts", () => {
+    const extraction = extractFailures(tapLog, detectFramework([], tapLog));
+
+    expect(extraction.blocks[0]?.text).toContain("not ok 2 rejects missing user id");
+    expect(extraction.assertionMessages).toContain("not ok 2 rejects missing user id");
+    expect(extraction.assertionMessages).toContain("message: \"expected validation error\"");
+    expect(extraction.summaryLines).toEqual(expect.arrayContaining(["TAP version 13", "# tests 2", "# fail 1"]));
   });
 });

@@ -67,7 +67,8 @@ function findAnchorLines(lines: string[], framework: DetectedFramework): number[
     pytest: [/=+\s*FAILURES\s*=+/i, /^_{3,}\s+.+\s+_{3,}$/],
     playwright: [/^\s*\d+\)\s+\[.*\]\s+.+\s+›\s+/, /Error:\s+expect\(.+\)\./],
     "go-test": [/^FAIL\t/, /^\s+.+\.go:\d+:/],
-    "cargo-test": [/^----\s+.+\s+stdout\s+----/, /^failures:\s*$/i]
+    "cargo-test": [/^----\s+.+\s+stdout\s+----/, /^failures:\s*$/i],
+    tap: [/^not ok \d+\b/, /^\s{2,}---\s*$/, /^\s{2,}\.\.\.\s*$/]
   };
 
   const allPatterns = [...patterns, ...(frameworkPatterns[framework.id] ?? [])];
@@ -142,7 +143,9 @@ function collectAssertionMessages(lines: string[]): string[] {
     /Error:\s+expect\(.*/i,
     /^\s*E\s+AssertionError:.*/i,
     /thread '.*' panicked at.*/i,
-    /\bpanic:.*/i
+    /\bpanic:.*/i,
+    /^not ok \d+\b.*/i,
+    /^\s{4}(?:message|severity|operator|expected|actual):\s+.*/i
   ];
 
   for (const line of lines) {
@@ -243,7 +246,10 @@ function collectSummaryLines(lines: string[]): string[] {
     /^FAIL\s+.+/i,
     /^test result: FAILED\./i,
     /^error: test failed/i,
-    /^failures:\s*$/i
+    /^failures:\s*$/i,
+    /^TAP version \d+/i,
+    /^not ok \d+\b/i,
+    /^# (?:tests|pass|fail|skip|todo)\b/i
   ];
 
   return uniqueStrings(

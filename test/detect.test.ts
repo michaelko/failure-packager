@@ -13,4 +13,10 @@ describe("detectFramework", () => {
     expect(framework.id).toBe("pytest");
     expect(framework.confidence).not.toBe("low");
   });
+
+  it("detects TAP from version header and failing test lines", () => {
+    const framework = detectFramework([], "TAP version 13\nnot ok 2 should validate payload\n# fail 1");
+    expect(framework.id).toBe("tap");
+    expect(framework.confidence).toBe("high");
+  });
 });
