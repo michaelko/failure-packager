@@ -41,8 +41,13 @@ npx failure-packager --report-only -- npm test
 Run in another directory:
 
 ```sh
-npx failure-packager --cwd packages/api --output api-failure.md -- pnpm test
+npx failure-packager --cwd packages/api --output api-failure.md --json report.json -- pnpm test
 ```
+
+This writes `packages/api/api-failure.md` and `packages/api/report.json`. Both run and log
+mode resolve relative report paths (including the default) under `--cwd`. Absolute paths
+and `-` for stdout are unchanged. A relative `--log` input is still read from the directory
+where you started the CLI.
 
 ## Options
 
@@ -58,7 +63,7 @@ Options:
   --max-log-chars <n>      Maximum sanitized log characters included in reports. Defaults to 60000.
   --include-full-log       Include the sanitized full captured log, capped for safety.
   --report-only            Always exit 0 after writing reports.
-  --cwd <path>             Working directory used for command execution and environment context.
+  --cwd <path>             Working directory for commands, environment context and relative report paths.
   --help                   Show help.
   --version                Show version.
 ```

@@ -66,12 +66,12 @@ export async function runCli(
     const markdown = buildMarkdownReport(reportInput);
     const jsonReport = buildJsonReport(reportInput);
 
-    await writeOutput(options.output, markdown, streams.stdout);
+    await writeOutput(options.output, markdown, streams.stdout, options.cwd);
     streams.stderr.write(`failure-packager: wrote ${options.output}\n`);
 
     if (options.json) {
       const json = `${JSON.stringify(jsonReport, null, 2)}\n`;
-      await writeOutput(options.json, json, streams.stdout);
+      await writeOutput(options.json, json, streams.stdout, options.cwd);
       streams.stderr.write(`failure-packager: wrote ${options.json}\n`);
     }
 
@@ -212,7 +212,7 @@ Options:
   --max-log-chars <n>      Maximum sanitized log characters included in reports. Defaults to ${DEFAULT_MAX_LOG_CHARS}.
   --include-full-log       Include the sanitized full captured log, capped for safety.
   --report-only            Always exit 0 after writing reports.
-  --cwd <path>             Working directory used for command execution and environment context.
+  --cwd <path>             Working directory for commands, environment context and relative report paths.
   --help                   Show help.
   --version                Show version.
 
@@ -298,13 +298,18 @@ async function readLogFile(filePath: string, includeFullLog: boolean, maxLogChar
   }
 }
 
-async function writeOutput(target: string, content: string, stdout: Pick<Writable, "write">): Promise<void> {
+async function writeOutput(
+  target: string,
+  content: string,
+  stdout: Pick<Writable, "write">,
+  cwd: string
+): Promise<void> {
   if (target === "-") {
     stdout.write(content);
     return;
   }
 
-  await writeTextFile(path.resolve(process.cwd(), target), content);
+  await writeTextFile(path.resolve(cwd, target), content);
 }
 
 async function assertDirectory(directory: string): Promise<void> {

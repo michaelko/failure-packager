@@ -2,6 +2,7 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
+import { createTempProject } from "./helpers.js";
 import { runCli } from "../src/cli.js";
 
 function streams() {
@@ -41,6 +42,37 @@ describe("runCli", () => {
 
     const reportOnlyPath = join(dir, "report-only.md");
     await expect(runCli(["--report-only", "--output", reportOnlyPath, "--", ...command], streams())).resolves.toBe(0);
+  });
+
+  it.each(["log", "run"])("resolves relative report paths under --cwd in %s mode", async (mode) => {
+    const { dir, cleanup } = await createTempProject();
+    try {
+      const log = join(dir, "test.log");
+      await writeFile(log, "FAIL test/app.test.ts\nAssertionError: expected 1 to equal 2\n");
+      const input = mode === "log" ? ["--log", log] : ["--", "node", "-e", "process.exit(0)"];
+      const args = ["--cwd", dir, "--output", "report.md", "--json", "report.json", ...input];
+
+      expect(await runCli(args, streams())).toBe(0);
+      expect(await readFile(join(dir, "report.md"), "utf8")).toContain("Failure Report");
+      expect(JSON.parse(await readFile(join(dir, "report.json"), "utf8"))).toHaveProperty("failures");
+    } finally {
+      await cleanup();
+    }
+  });
+
+  it("keeps stdout and absolute destinations independent of --cwd", async () => {
+    const { dir, cleanup } = await createTempProject();
+    try {
+      const log = join(dir, "test.log");
+      await writeFile(log, "FAIL test/app.test.ts\n");
+      const io = streams();
+      const md = join(dir, "absolute.md");
+      expect(await runCli(["--cwd", dir, "--log", log, "--output", md, "--json", "-"], io)).toBe(0);
+      expect(JSON.parse(io.read().stdout)).toHaveProperty("failures");
+      expect(await readFile(md, "utf8")).toContain("Failure Report");
+    } finally {
+      await cleanup();
+    }
   });
 
   it("prints help for invalid usage", async () => {
